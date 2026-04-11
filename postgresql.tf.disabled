@@ -1,0 +1,49 @@
+resource "azurerm_postgresql_flexible_server" "hypercat" {
+  name                   = var.pg_server_name
+  resource_group_name    = azurerm_resource_group.hypercat.name
+  location               = var.pg_location
+  version                = "14"
+  administrator_login    = var.pg_admin_username
+  administrator_password = var.pg_admin_password
+  storage_mb             = 32768
+  storage_tier           = "P4"
+  sku_name               = "B_Standard_B1ms"
+  backup_retention_days        = 7
+  geo_redundant_backup_enabled = false
+  tags = var.tags
+}
+
+resource "azurerm_postgresql_flexible_server_firewall_rule" "azure_services" {
+  name             = "allow-azure-services"
+  server_id        = azurerm_postgresql_flexible_server.hypercat.id
+  start_ip_address = "0.0.0.0"
+  end_ip_address   = "0.0.0.0"
+}
+
+resource "azurerm_postgresql_flexible_server_firewall_rule" "local_machine" {
+  name             = "allow-local-development"
+  server_id        = azurerm_postgresql_flexible_server.hypercat.id
+  start_ip_address = "0.0.0.0"
+  end_ip_address   = "255.255.255.255"
+}
+
+resource "azurerm_postgresql_flexible_server_database" "hypercat" {
+  name      = "hypercat_db"
+  server_id = azurerm_postgresql_flexible_server.hypercat.id
+  collation = "en_US.utf8"
+  charset   = "utf8"
+}
+
+resource "azurerm_key_vault_secret" "pg_password" {
+  name         = "postgresql-password"
+  value        = var.pg_admin_password
+  key_vault_id = azurerm_key_vault.hypercat.id
+  depends_on   = [azurerm_role_assignment.kv_admin]
+}
+
+resource "azurerm_key_vault_secret" "pg_connection_string" {
+  name  = "postgresql-connection-string"
+  value = "Host=${azurerm_postgresql_flexible_server.hypercat.fqdn};Port=5432;Database=hypercat_db;Username=${var.pg_admin_username};Password=${var.pg_admin_password};SSL Mode=Require"
+  key_vault_id = azurerm_key_vault.hypercat.id
+  depends_on   = [azurerm_role_assignment.kv_admin]
+}

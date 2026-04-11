@@ -1,3 +1,7 @@
+# ============================================================
+# Hypercat Data Platform — Main
+# ============================================================
+
 terraform {
   required_providers {
     azurerm = {
@@ -18,9 +22,13 @@ provider "azurerm" {
       purge_soft_delete_on_destroy = true
     }
   }
+  subscription_id = var.subscription_id
 }
 
-# Resource Group
+# Read current client config (your Azure login identity)
+data "azurerm_client_config" "current" {}
+
+# ── Resource Group ────────────────────────────────────────────
 resource "azurerm_resource_group" "hypercat" {
   name     = var.resource_group_name
   location = var.location
